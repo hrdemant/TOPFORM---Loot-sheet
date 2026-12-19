@@ -29,7 +29,7 @@ a{color:var(--ac)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .chip{display:inline-block;background:var(--ac2);border-radius:99px;padding:1px 9px;font-weight:600}
 .empty{color:var(--mut);margin:8px 0 0}
-.ro .edit{display:none}.ban{background:var(--ac2);border:1px solid var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ban[hidden]{display:none}.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.ro .edit{display:none}.ban{background:var(--ac2);border:1px solid var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ban[hidden]{display:none}.bt{min-width:0;margin:6px 0;font-size:13px}.bt td{padding:3px 10px 3px 0;border:0}details summary{cursor:pointer;color:var(--ac);margin-bottom:2px}.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .tabs button.on{background:var(--ac2);border-color:var(--ac);font-weight:600}
 </style>
 </head>
@@ -49,13 +49,13 @@ a{color:var(--ac)}
  <section>
   <h2>Registrér loot</h2>
   <div class="row edit">
-   <input id="item" placeholder="Item (fx navn på dropped item)">
+   <input id="item" list="items" placeholder="Item (fx navn på dropped item)">
    <input id="src" list="raids" placeholder="Boss / raid">
    <select id="who"></select>
    <button class="p" id="add">Tilføj</button>
   </div>
-  <datalist id="raids"><option value="Hyjal Summit"><option value="Onyxia's Lair"></datalist>
-  <p class="empty" id="logmsg"></p>
+  <datalist id="raids"><option value="Hyjal Summit"><option value="Barrow Deeps"><option value="Onyxia's Lair"></datalist><datalist id="items"></datalist>
+  <p id="hint" class="edit" style="margin:8px 0 0;font-weight:600"></p><p class="empty" id="logmsg"></p>
   <div class="tw"><table><thead><tr><th>Item</th><th>Boss / raid</th><th>Modtager</th><th>Tidspunkt</th><th></th></tr></thead><tbody id="logb"></tbody></table></div>
  </section>
  <section>
@@ -79,13 +79,14 @@ a{color:var(--ac)}
 <div id="t-specs" hidden>
  <section>
   <h2>BiS-lister pr. spec</h2>
-  <p class="sub" style="margin-bottom:8px">Kilde: wowtbc.gg. Åbn en spec for at se, hvilke items den skal bruge.</p>
+  <p class="sub" style="margin-bottom:8px">Kilde: wowtbc.gg (hentet 19. dec 2026). Arms og Fury viser items direkte, de øvrige specs linker til wowtbc.gg.</p>
   <div class="tw"><table><thead><tr><th>Class</th><th>Spec</th><th>BiS</th></tr></thead><tbody id="specs"></tbody></table></div>
  </section>
 </div>
 </main>
 <script>
 var B="https://wowtbc.gg/warcraftforever/bis-list/";
+var D={"arms-warrior": ["head|Thaloruun, Crown of the Wild King|The Wild King|Hyjal Summit", "neck|Locket of Forbidden Love|Ravus and Darlissa|Barrow Deeps", "shoulder|Shoulders of Glory|Kathris the Haunted|Hyjal Summit", "back|Eskhandar's Pelt|Chillhowl|Barrow Deeps", "chest|Vest of the Lightless Sky|Bandalar|Hyjal Summit", "wrist|Nightwarden Bindings|Sonya Darkhallow|Barrow Deeps", "hands|Grips of Fading Life|Ancient of Decay|Hyjal Summit", "waist|Moonsplitter Cord|Anara Chillwind|Hyjal Summit", "legs|Mortal King Legguards|The Wild King|Hyjal Summit", "feet|Greaves of Glory|Tracker Stillwind|Hyjal Summit", "finger 1|Band of Fallen Ambition|The Wild King|Hyjal Summit", "finger 2|Ring of Last Light|Anara Chillwind|Hyjal Summit", "trinket 1|Hand of Justice|Emperor Dagran Thaurissan|Blackrock Depths", "trinket 2|Heart of Wyrmthalak|Overlord Wyrmthalak|Blackrock Spire: Lower", "weapon|Temerabor, Greatsword of Reckoning|The Wild King|Hyjal Summit", "ranged|Crystalstring Hornbow|Chillhowl|Barrow Deeps"], "fury-warrior": ["head|Thaloruun, Crown of the Wild King|The Wild King|Hyjal Summit", "neck|Locket of Forbidden Love|Ravus and Darlissa|Barrow Deeps", "shoulder|Shoulders of Glory|Kathris the Haunted|Hyjal Summit", "back|Cloak of the Unerring|Tracker Stillwind|Hyjal Summit", "chest|Warplate of Burden|Ukendt boss|Hyjal Summit", "wrist|Nightwarden Bindings|Sonya Darkhallow|Barrow Deeps", "hands|Great-Horn Gauntlets|Sylvestris Dusksong|Hyjal Summit", "waist|Moonsplitter Cord|Anara Chillwind|Hyjal Summit", "legs|Mortal King Legguards|The Wild King|Hyjal Summit", "feet|Greaves of Glory|Tracker Stillwind|Hyjal Summit", "finger 1|Ring of Last Light|Anara Chillwind|Hyjal Summit", "finger 2|Band of Fallen Ambition|The Wild King|Hyjal Summit", "trinket 1|Heart of Wyrmthalak|Overlord Wyrmthalak|Blackrock Spire: Lower", "trinket 2|Darkmoon Card: Maelstrom|Darkmoon Elementals Deck|Quest", "weapon|Deathbringer|Onyxia|Onyxia's Lair", "off hand|Rumination|Time-Lost Battalion|Hyjal Summit", "ranged|Crystalstring Hornbow|Chillhowl|Barrow Deeps"]};
 var CC={Warrior:"#c69b6d",Rogue:"#d6c200",Paladin:"#f48cba",Shaman:"#0070dd",Hunter:"#abd473",Druid:"#ff7c0a",Warlock:"#8788ee",Mage:"#3fc7eb",Priest:"#aaaaaa"};
 var S=[["Warrior","Arms","arms-warrior"],["Warrior","Fury","fury-warrior"],["Warrior","Protection","protection-warrior"],
 ["Rogue","Subtlety","subtlety-rogue"],["Rogue","Assassination","assassination-rogue"],["Rogue","Combat","combat-rogue"],
@@ -104,7 +105,9 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function spec(i){return S[i]||S[0]}
-function bis(i){var s=spec(i);return s[0]==="Healer"?'<a href="'+B+'" target="_blank" rel="noopener">Alle lister</a>':'<a href="'+B+s[2]+'/" target="_blank" rel="noopener">Åbn</a>'}
+function bis(i){var s=spec(i),d=D[s[2]],h=s[0]==="Healer"?'<a href="'+B+'" target="_blank" rel="noopener">Alle lister</a>':'<a href="'+B+s[2]+'/" target="_blank" rel="noopener">wowtbc.gg</a>';
+if(!d)return h;
+return '<details><summary>Vis items</summary><table class="bt">'+d.map(function(r){var a=r.split("|");return '<tr><td>'+esc(a[0])+'</td><td><b>'+esc(a[1])+'</b></td><td>'+esc(a[2])+'</td><td>'+esc(a[3])+'</td></tr>'}).join("")+'</table></details>'+h}
 function lab(i){var s=spec(i);return '<span class="dot" style="background:'+(CC[s[0]]||"#888")+'"></span>'+esc(s[0]+" – "+s[1])}
 function fmt(t){var d=new Date(t);return d.toLocaleDateString("da-DK",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"})}
 function pl(id){for(var i=0;i<st.players.length;i++)if(st.players[i].id===id)return st.players[i];return null}
@@ -125,7 +128,7 @@ $("add").onclick=function(){
  if(!it){$("logmsg").textContent="Skriv et item.";return}
  if(!pid){$("logmsg").textContent="Vælg en modtager.";return}
  st.loot.push({id:uid(),item:it,src:$("src").value.trim(),pid:pid,ts:Date.now()});
- $("item").value="";save();render();$("item").focus();
+ $("item").value="";$("hint").textContent="";save();render();$("item").focus();
 };
 $("item").onkeydown=function(e){if(e.key==="Enter")$("add").click()};
 $("addp").onclick=function(){
@@ -154,6 +157,13 @@ function enc(){var o={p:st.players.map(function(p){return [p.name,p.spec]}),l:st
 function dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var o=JSON.parse(decodeURIComponent(escape(atob(s))));return{players:o.p.map(function(a,k){return{id:"s"+k,name:a[0],spec:a[1]}}),loot:o.l.map(function(a,k){return{id:"l"+k,item:a[0],src:a[1],pid:a[2]>=0?"s"+a[2]:"",ts:a[3]}})}}
 $("share").onclick=function(){var i=$("sl");i.hidden=false;i.value=location.href.split("#")[0]+"#d="+enc();i.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}$("copymsg").textContent=ok?"Delingslink kopieret. Lav et nyt link, når loggen er ændret.":"Markér og kopiér linket herover."};
 $("imp").onclick=function(){RO=false;document.body.classList.remove("ro");$("ro").hidden=true;save();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}render()};
+var seen={};Object.keys(D).forEach(function(k){D[k].forEach(function(r){var n=r.split("|")[1];if(!seen[n]){seen[n]=1;var o=document.createElement("option");o.value=n;$("items").appendChild(o)}})});
+$("item").oninput=function(){var q=this.value.trim().toLowerCase(),h=$("hint");if(q.length<3){h.textContent="";return}
+ var m=[],hit=null;
+ st.players.forEach(function(p){var d=D[spec(p.spec)[2]];if(!d)return;d.forEach(function(r){var a=r.split("|"),n=a[1].toLowerCase();if(n===q)hit=a;if(n.indexOf(q)>-1){var t=p.name+" ("+spec(p.spec)[1]+")";if(m.indexOf(t)<0)m.push(t)}})});
+ if(!hit)Object.keys(D).forEach(function(k){D[k].forEach(function(r){var a=r.split("|");if(a[1].toLowerCase()===q)hit=a})});
+ if(hit&&!$("src").value)$("src").value=hit[2]+" ("+hit[3]+")";
+ h.textContent=m.length?"Står på BiS-listen hos: "+m.join(", "):"Ingen af dine spillere med indlæst BiS-data har dette item på listen."};
 var hm=location.hash.match(/^#d=(.+)$/);
 if(hm){try{st=dec(hm[1]);RO=true;document.body.classList.add("ro");$("ro").hidden=false}catch(e){}}
 render();

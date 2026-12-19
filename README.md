@@ -7,7 +7,9 @@ Et lille værktøj til loot masters i WoW Forever. Det kører helt i browseren, 
 - Tilføj raidets spillere med class og spec
 - Log hvem der har fået hvilket loot (item, boss/raid, modtager, tidspunkt)
 - Se antal items pr. spiller, så loot kan fordeles retfærdigt
-- Direkte links til BiS-lister pr. spec på [wowtbc.gg](https://wowtbc.gg/warcraftforever/bis-list/)
+- Links til BiS-lister pr. spec på [wowtbc.gg](https://wowtbc.gg/warcraftforever/bis-list/)
+- BiS-items direkte i værktøjet (pt. Arms og Fury Warrior, hentet 19. dec 2026 fra wowtbc.gg) med boss og raid pr. item
+- Når du skriver et item i loot-loggen, ser du hvilke spillere der har det på deres BiS-liste, og boss/raid udfyldes automatisk
 - Kopiér loggen som tekst, fx til Discord
 - **Delingslink:** Loot masteren trykker "Lav delingslink" og sender linket til resten af raidet. Alle der åbner linket, ser loggen skrivebeskyttet. Linket indeholder selve dataene, så der skal ingen server til.
 
@@ -31,3 +33,7 @@ Data gemmes i browserens localStorage. Det betyder, at den redigerbare log kun f
 ## Kilder
 
 BiS-listerne ejes af wowtbc.gg. Dette projekt er ikke tilknyttet wowtbc.gg eller Blizzard.
+
+## Tilføj flere specs
+
+BiS-data ligger i `D` i `index.html`, én række pr. slot: `slot|item|boss|raid`. Brug samme nøgle som i spec-listen `S`, fx `"affliction-warlock"`.
