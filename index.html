@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>WoW Forever Loot-tracker</title>
+<meta name="claude:search" content="Loot-tracker til en WoW Forever raid. Loot masteren tilføjer spillere med class og spec, logger hvem der har fået hvilket item, og ser antal items pr. spiller. Hver spec linker til sin BiS-liste på wowtbc.gg. Mørkt og lyst tema.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--bd:#dcdad2;--ac:#9a6a00;--ac2:#fff3d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#222227;--tx:#ececea;--mut:#9a9aa2;--bd:#34343b;--ac:#e8b04a;--ac2:#3a3020}}
+:root[data-theme="dark"]{--bg:#17171a;--card:#222227;--tx:#ececea;--mut:#9a9aa2;--bd:#34343b;--ac:#e8b04a;--ac2:#3a3020}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 16px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
+input,select{flex:1 1 140px}
+button{cursor:pointer;flex:0 0 auto}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#17171a}}
+.tw{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.x{padding:2px 8px;color:var(--mut)}
+a{color:var(--ac)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.chip{display:inline-block;background:var(--ac2);border-radius:99px;padding:1px 9px;font-weight:600}
+.empty{color:var(--mut);margin:8px 0 0}
+.ro .edit{display:none}.ban{background:var(--ac2);border:1px solid var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ban[hidden]{display:none}.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button.on{background:var(--ac2);border-color:var(--ac);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Loot-tracker</h1>
+<p class="sub">WoW Forever: tilføj raidets spillere, og log hvem der får hvilket loot.</p>
+
+<div id="ro" class="ban" hidden><span>Du ser en delt, skrivebeskyttet visning af loot-loggen.</span><button class="p" id="imp">Gem som min egen log (erstatter din nuværende)</button></div>
+<div class="tabs">
+ <button data-t="log" class="on">Loot-log</button>
+ <button data-t="roster">Spillere</button>
+ <button data-t="specs">Specs og BiS-lister</button>
+</div>
+
+<div id="t-log">
+ <section>
+  <h2>Registrér loot</h2>
+  <div class="row edit">
+   <input id="item" placeholder="Item (fx navn på dropped item)">
+   <input id="src" list="raids" placeholder="Boss / raid">
+   <select id="who"></select>
+   <button class="p" id="add">Tilføj</button>
+  </div>
+  <datalist id="raids"><option value="Hyjal Summit"><option value="Onyxia's Lair"></datalist>
+  <p class="empty" id="logmsg"></p>
+  <div class="tw"><table><thead><tr><th>Item</th><th>Boss / raid</th><th>Modtager</th><th>Tidspunkt</th><th></th></tr></thead><tbody id="logb"></tbody></table></div>
+ </section>
+ <section>
+  <h2>Antal items pr. spiller</h2>
+  <div class="tw"><table><thead><tr><th>Spiller</th><th>Spec</th><th>Items</th><th>Seneste</th></tr></thead><tbody id="cnt"></tbody></table></div>
+  <div class="row" style="margin-top:10px"><button class="p" id="share">Lav delingslink</button><button id="copy">Kopiér log som tekst</button><button id="reset" class="edit">Ryd log</button></div>
+  <input id="sl" readonly hidden style="width:100%;margin-top:8px;box-sizing:border-box">
+  <p class="empty" id="copymsg"></p>
+ </section>
+</div>
+
+<div id="t-roster" hidden>
+ <section>
+  <h2>Tilføj spiller</h2>
+  <div class="row edit"><input id="pn" placeholder="Spillernavn"><select id="ps"></select><button class="p" id="addp">Tilføj</button></div>
+  <div class="tw"><table><thead><tr><th>Spiller</th><th>Spec</th><th>BiS-liste</th><th></th></tr></thead><tbody id="rost"></tbody></table></div>
+  <p class="empty" id="rmsg"></p>
+ </section>
+</div>
+
+<div id="t-specs" hidden>
+ <section>
+  <h2>BiS-lister pr. spec</h2>
+  <p class="sub" style="margin-bottom:8px">Kilde: wowtbc.gg. Åbn en spec for at se, hvilke items den skal bruge.</p>
+  <div class="tw"><table><thead><tr><th>Class</th><th>Spec</th><th>BiS</th></tr></thead><tbody id="specs"></tbody></table></div>
+ </section>
+</div>
+</main>
+<script>
+var B="https://wowtbc.gg/warcraftforever/bis-list/";
+var CC={Warrior:"#c69b6d",Rogue:"#d6c200",Paladin:"#f48cba",Shaman:"#0070dd",Hunter:"#abd473",Druid:"#ff7c0a",Warlock:"#8788ee",Mage:"#3fc7eb",Priest:"#aaaaaa"};
+var S=[["Warrior","Arms","arms-warrior"],["Warrior","Fury","fury-warrior"],["Warrior","Protection","protection-warrior"],
+["Rogue","Subtlety","subtlety-rogue"],["Rogue","Assassination","assassination-rogue"],["Rogue","Combat","combat-rogue"],
+["Paladin","Retribution","retribution-paladin"],["Paladin","Shockadin","shockadin-paladin"],["Paladin","Protection","protection-paladin"],
+["Shaman","Enhancement","enhancement-shaman"],["Shaman","Elemental","elemental-shaman"],
+["Hunter","Beast Mastery","beast-mastery-hunter"],["Hunter","Marksmanship","marksmanship-hunter"],["Hunter","Survival","survival-hunter"],["Hunter","Survival Melee","survival-melee-hunter"],
+["Druid","Feral DPS","feral-dps-druid"],["Druid","Feral Tank","feral-tank-druid"],["Druid","Balance","balance-druid"],
+["Warlock","Affliction","affliction-warlock"],["Warlock","Demonology","demonology-warlock"],["Warlock","Destruction","destruction-warlock"],
+["Mage","Arcane","arcane-mage"],["Mage","Fire","fire-mage"],["Mage","Frost","frost-mage"],
+["Priest","Shadow","shadow-priest"],
+["Healer","Anden spec (fx Holy, Resto)","healer"]];
+var RO=false,st={players:[],loot:[]},K="wowforever-loot-v1";
+try{var r=localStorage.getItem(K);if(r){var j=JSON.parse(r);if(j&&j.players&&j.loot)st=j}}catch(e){}
+function save(){if(RO)return;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function spec(i){return S[i]||S[0]}
+function bis(i){var s=spec(i);return s[0]==="Healer"?'<a href="'+B+'" target="_blank" rel="noopener">Alle lister</a>':'<a href="'+B+s[2]+'/" target="_blank" rel="noopener">Åbn</a>'}
+function lab(i){var s=spec(i);return '<span class="dot" style="background:'+(CC[s[0]]||"#888")+'"></span>'+esc(s[0]+" – "+s[1])}
+function fmt(t){var d=new Date(t);return d.toLocaleDateString("da-DK",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"})}
+function pl(id){for(var i=0;i<st.players.length;i++)if(st.players[i].id===id)return st.players[i];return null}
+$("ps").innerHTML=S.map(function(s,i){return '<option value="'+i+'">'+esc(s[0]+" – "+s[1])+'</option>'}).join("");
+$("specs").innerHTML=S.map(function(s,i){return '<tr><td><span class="dot" style="background:'+(CC[s[0]]||"#888")+'"></span>'+esc(s[0])+'</td><td>'+esc(s[1])+'</td><td>'+bis(i)+'</td></tr>'}).join("");
+function render(){
+ var w=$("who"),cur=w.value;
+ w.innerHTML=st.players.length?st.players.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join(""):'<option value="">Tilføj spillere først</option>';
+ if(cur&&pl(cur))w.value=cur;
+ $("rost").innerHTML=st.players.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+lab(p.spec)+'</td><td>'+bis(p.spec)+'</td><td><button class="x" data-dp="'+p.id+'">✕</button></td></tr>'}).join("");
+ $("rmsg").textContent=st.players.length?"":"Ingen spillere endnu.";
+ $("logb").innerHTML=st.loot.slice().reverse().map(function(l){var p=pl(l.pid);return '<tr><td><b>'+esc(l.item)+'</b></td><td>'+esc(l.src||"–")+'</td><td>'+(p?esc(p.name):"(slettet)")+'</td><td>'+fmt(l.ts)+'</td><td><button class="x" data-dl="'+l.id+'">✕</button></td></tr>'}).join("");
+ $("logmsg").textContent=st.loot.length?"":"Ingen loot registreret endnu.";
+ $("cnt").innerHTML=st.players.map(function(p){var m=st.loot.filter(function(l){return l.pid===p.id});return '<tr><td>'+esc(p.name)+'</td><td>'+lab(p.spec)+'</td><td><span class="chip">'+m.length+'</span></td><td>'+(m.length?esc(m[m.length-1].item):"–")+'</td></tr>'}).sort().join("");
+}
+$("add").onclick=function(){
+ var it=$("item").value.trim(),pid=$("who").value;
+ if(!it){$("logmsg").textContent="Skriv et item.";return}
+ if(!pid){$("logmsg").textContent="Vælg en modtager.";return}
+ st.loot.push({id:uid(),item:it,src:$("src").value.trim(),pid:pid,ts:Date.now()});
+ $("item").value="";save();render();$("item").focus();
+};
+$("item").onkeydown=function(e){if(e.key==="Enter")$("add").click()};
+$("addp").onclick=function(){
+ var n=$("pn").value.trim();if(!n){$("rmsg").textContent="Skriv et navn.";return}
+ st.players.push({id:uid(),name:n,spec:+$("ps").value});$("pn").value="";save();render();
+};
+$("pn").onkeydown=function(e){if(e.key==="Enter")$("addp").click()};
+document.addEventListener("click",function(e){
+ var a=e.target.getAttribute&&e.target.getAttribute("data-dl"),b=e.target.getAttribute&&e.target.getAttribute("data-dp"),t=e.target.getAttribute&&e.target.getAttribute("data-t");
+ if(a){st.loot=st.loot.filter(function(l){return l.id!==a});save();render()}
+ if(b){st.players=st.players.filter(function(p){return p.id!==b});save();render()}
+ if(t){["log","roster","specs"].forEach(function(x){$("t-"+x).hidden=x!==t});document.querySelectorAll(".tabs button").forEach(function(btn){btn.classList.toggle("on",btn.getAttribute("data-t")===t)})}
+});
+var rc=0;
+$("reset").onclick=function(){
+ if(!rc){rc=1;$("reset").textContent="Tryk igen for at rydde";setTimeout(function(){rc=0;$("reset").textContent="Ryd log"},3000);return}
+ st.loot=[];rc=0;$("reset").textContent="Ryd log";save();render();
+};
+$("copy").onclick=function(){
+ var txt=st.loot.map(function(l){var p=pl(l.pid);return (p?p.name:"?")+": "+l.item+(l.src?" ("+l.src+")":"")}).join("\n")||"Ingen loot endnu.";
+ var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
+ var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+ document.body.removeChild(ta);$("copymsg").textContent=ok?"Kopieret.":"Kunne ikke kopiere automatisk.";
+};
+function enc(){var o={p:st.players.map(function(p){return [p.name,p.spec]}),l:st.loot.map(function(l){var i=-1;st.players.forEach(function(p,k){if(p.id===l.pid)i=k});return [l.item,l.src,i,l.ts]})};return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var o=JSON.parse(decodeURIComponent(escape(atob(s))));return{players:o.p.map(function(a,k){return{id:"s"+k,name:a[0],spec:a[1]}}),loot:o.l.map(function(a,k){return{id:"l"+k,item:a[0],src:a[1],pid:a[2]>=0?"s"+a[2]:"",ts:a[3]}})}}
+$("share").onclick=function(){var i=$("sl");i.hidden=false;i.value=location.href.split("#")[0]+"#d="+enc();i.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}$("copymsg").textContent=ok?"Delingslink kopieret. Lav et nyt link, når loggen er ændret.":"Markér og kopiér linket herover."};
+$("imp").onclick=function(){RO=false;document.body.classList.remove("ro");$("ro").hidden=true;save();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}render()};
+var hm=location.hash.match(/^#d=(.+)$/);
+if(hm){try{st=dec(hm[1]);RO=true;document.body.classList.add("ro");$("ro").hidden=false}catch(e){}}
+render();
+</script>
+</body>
+</html>
